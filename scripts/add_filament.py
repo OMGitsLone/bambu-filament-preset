@@ -797,6 +797,229 @@ SUNLU_ALIASES: dict[str, str] = {
     "hs tpu": "high speed tpu",
 }
 
+SUNLU_COLORS: dict[str, tuple[str, str]] = {
+    # --- Silk PLA / Silk PLA+ ---
+    "silk white": ("Silk White", "#FFFFF9"),
+    "silk black": ("Silk Black", "#1D1C1B"),
+    "silk grey": ("Silk Grey", "#7F95A5"),
+    "silk silver": ("Silk Silver", "#C0C0C0"),
+    "silk gold": ("Silk Gold", "#D4AF37"),
+    "silk light gold": ("Silk Light Gold", "#F1BE48"),
+    "silk copper": ("Silk Copper", "#B87333"),
+    "silk bronze": ("Silk Bronze", "#8C5A2B"),
+    "silk rose gold": ("Silk Rose Gold", "#D99B9B"),
+    "silk pink": ("Silk Pink", "#F95D73"),
+    "silk hot pink": ("Silk Hot Pink", "#E91E8C"),
+    "silk red": ("Silk Red", "#C81D25"),
+    "silk candy red": ("Silk Candy Red", "#E03C31"),
+    "silk orange": ("Silk Orange", "#F26B1D"),
+    "silk yellow": ("Silk Yellow", "#F4D03F"),
+    "silk green": ("Silk Green", "#2EA043"),
+    "silk mint green": ("Silk Mint Green", "#7FD8BE"),
+    "silk lime green": ("Silk Lime Green", "#84CC16"),
+    "silk blue": ("Silk Blue", "#1F6FEB"),
+    "silk sky blue": ("Silk Sky Blue", "#4EA8DE"),
+    "silk cyan": ("Silk Cyan", "#29B6D8"),
+    "silk purple": ("Silk Purple", "#7B3FE4"),
+    "silk lavender": ("Silk Lavender", "#B39DDB"),
+    # --- Dual-Color, Tri-Color & Rainbow ---
+    "silk dual black-red": ("Silk Dual Black-Red", "#9E1B24"),
+    "silk dual black-blue": ("Silk Dual Black-Blue", "#0C4873"),
+    "silk dual black-green": ("Silk Dual Black-Green", "#1E6B3A"),
+    "silk dual black-gold": ("Silk Dual Black-Gold", "#8F7326"),
+    "silk dual black-purple": ("Silk Dual Black-Purple", "#522B96"),
+    "silk dual gold-silver": ("Silk Dual Gold-Silver", "#D4C485"),
+    "silk dual red-gold": ("Silk Dual Red-Gold", "#D45526"),
+    "silk dual red-blue": ("Silk Dual Red-Blue", "#6F3B8E"),
+    "silk dual blue-green": ("Silk Dual Blue-Green", "#1C8A7A"),
+    "silk tri-color red-yellow-blue": ("Silk Tri-Color Red-Yellow-Blue", "#D96B43"),
+    "silk tri-color red-green-blue": ("Silk Tri-Color Red-Green-Blue", "#4F6D7A"),
+    "silk tri-color gold-silver-copper": ("Silk Tri-Color Gold-Silver-Copper", "#C99A5B"),
+    "silk rainbow": ("Silk Rainbow", "#FF3A2F"),
+    "rainbow": ("Rainbow", "#FF6B4A"),
+    # --- Standard PLA / PLA+ / PETG / ABS / ASA / TPU ---
+    "black": ("Black", "#000000"),
+    "white": ("White", "#FFFFFF"),
+    "warm white": ("Warm White", "#F5F0E6"),
+    "grey": ("Grey", "#75787B"),
+    "dark grey": ("Dark Grey", "#4A4D50"),
+    "light grey": ("Light Grey", "#B8BCC0"),
+    "silver": ("Silver", "#A6ABB0"),
+    "red": ("Red", "#D32F2F"),
+    "dark red": ("Dark Red", "#8B1E24"),
+    "orange": ("Orange", "#F57C00"),
+    "sunny orange": ("Sunny Orange", "#FF7A1A"),
+    "yellow": ("Yellow", "#FBC02D"),
+    "green": ("Green", "#2E7D32"),
+    "grass green": ("Grass Green", "#52A447"),
+    "olive green": ("Olive Green", "#5A6D3D"),
+    "mint green": ("Mint Green", "#86D9B8"),
+    "lime green": ("Lime Green", "#8BC34A"),
+    "teal": ("Teal", "#00897B"),
+    "cyan": ("Cyan", "#00ACC1"),
+    "sky blue": ("Sky Blue", "#4FC3F7"),
+    "blue": ("Blue", "#1565C0"),
+    "navy blue": ("Navy Blue", "#1B365D"),
+    "purple": ("Purple", "#6A1B9A"),
+    "pink": ("Pink", "#F48FB1"),
+    "hot pink": ("Hot Pink", "#E91E63"),
+    "brown": ("Brown", "#6D4C41"),
+    "coffee": ("Coffee", "#5C4033"),
+    "beige": ("Beige", "#D8C7A8"),
+    "tan": ("Tan", "#C6A67D"),
+    "skin": ("Skin", "#E8BE9E"),
+    "gold": ("Gold", "#C9A227"),
+    "bronze": ("Bronze", "#8D6239"),
+    "transparent": ("Transparent", "#EAEFF2"),
+    # --- Matte & Meta Signature Colors ---
+    "matte black": ("Matte Black", "#1F2123"),
+    "matte white": ("Matte White", "#F4F4F2"),
+    "matte grey": ("Matte Grey", "#808088"),
+    "matte clay": ("Matte Clay", "#858585"),
+    "matte olive green": ("Matte Olive Green", "#5A6D3D"),
+    "matte grass green": ("Matte Grass Green", "#6AA85B"),
+    "matte mint": ("Matte Mint", "#9ADBC5"),
+    "matte blue": ("Matte Blue", "#2B6CB0"),
+    "meta blue": ("Meta Blue", "#00AECC"),
+    "matte navy blue": ("Matte Navy Blue", "#263B59"),
+    "sakura pink": ("Sakura Pink", "#F5B2C1"),
+    "taro purple": ("Taro Purple", "#A299D0"),
+    "matte red": ("Matte Red", "#C23B3B"),
+    "matte terracotta": ("Matte Terracotta", "#B85D43"),
+    "matte sunny orange": ("Matte Sunny Orange", "#EB7A34"),
+    "matte lemon yellow": ("Matte Lemon Yellow", "#E8D05B"),
+    "matte sand": ("Matte Sand", "#D4C3A3"),
+    "matte peach": ("Matte Peach", "#F2B8A0"),
+    # --- Specialty Finishes ---
+    "marble white": ("Marble White", "#E8E6E1"),
+    "marble grey": ("Marble Grey", "#B8B8B4"),
+    "wood": ("Wood", "#C8A27A"),
+    "dark wood": ("Dark Wood", "#6F4E37"),
+    "glow green": ("Glow Green", "#98FF98"),
+    "glow blue": ("Glow Blue", "#66D9FF"),
+    "glow white": ("Glow White", "#F2F7E8"),
+    "sparkle black": ("Sparkle Black", "#2B2B30"),
+    "sparkle blue": ("Sparkle Blue", "#234B8A"),
+    "sparkle purple": ("Sparkle Purple", "#5B3A82"),
+    "carbon fiber black": ("Carbon Fiber Black", "#1E1E20"),
+}
+
+SUNLU_COLOR_ALIASES: dict[str, str] = {
+    "gray": "grey",
+    "dark gray": "dark grey",
+    "charcoal": "dark grey",
+    "light gray": "light grey",
+    "silk gray": "silk grey",
+    "matte gray": "matte grey",
+    "clay": "matte clay",
+    "clay grey": "matte clay",
+    "marble gray": "marble grey",
+    "marble": "marble white",
+    "white marble": "marble white",
+    "pure white": "white",
+    "cold white": "white",
+    "ivory": "warm white",
+    "ivory white": "warm white",
+    "bone white": "warm white",
+    "jet black": "black",
+    "meta black": "matte black",
+    "meta white": "matte white",
+    "matte pink": "sakura pink",
+    "meta sakura pink": "sakura pink",
+    "matte lavender": "taro purple",
+    "meta taro purple": "taro purple",
+    "matte sky blue": "meta blue",
+    "meta cyan": "meta blue",
+    "matte orange": "matte sunny orange",
+    "matte yellow": "matte lemon yellow",
+    "matte beige": "matte sand",
+    "matte green": "matte grass green",
+    "matte mint green": "matte mint",
+    "matte dark blue": "matte navy blue",
+    "matte army green": "matte olive green",
+    "army green": "olive green",
+    "mint": "mint green",
+    "silk mint": "silk mint green",
+    "silk turquoise": "silk cyan",
+    "silk teal": "silk cyan",
+    "silk fuchsia": "silk hot pink",
+    "silk magenta": "silk hot pink",
+    "silk violet": "silk purple",
+    "fuchsia": "hot pink",
+    "magenta": "hot pink",
+    "violet": "purple",
+    "light blue": "sky blue",
+    "dark blue": "navy blue",
+    "royal blue": "blue",
+    "aqua": "cyan",
+    "turquoise": "cyan",
+    "burgundy": "dark red",
+    "wine red": "dark red",
+    "cherry red": "red",
+    "tangerine": "sunny orange",
+    "lemon yellow": "yellow",
+    "cream": "beige",
+    "sand": "beige",
+    "khaki": "tan",
+    "peach": "skin",
+    "clear": "transparent",
+    "natural": "transparent",
+    "light gold": "silk light gold",
+    "champagne gold": "silk light gold",
+    "rose gold": "silk rose gold",
+    "copper": "silk copper",
+    "light wood": "wood",
+    "oak": "wood",
+    "pine": "wood",
+    "walnut": "dark wood",
+    "luminous green": "glow green",
+    "glow in the dark": "glow green",
+    "luminous blue": "glow blue",
+    "luminous white": "glow white",
+    "twinkling black": "sparkle black",
+    "galaxy black": "sparkle black",
+    "twinkling blue": "sparkle blue",
+    "twinkling purple": "sparkle purple",
+    "cf black": "carbon fiber black",
+    "dual black blue": "silk dual black-blue",
+    "dual black red": "silk dual black-red",
+    "dual black green": "silk dual black-green",
+    "dual black gold": "silk dual black-gold",
+    "dual black purple": "silk dual black-purple",
+    "dual gold silver": "silk dual gold-silver",
+    "dual red gold": "silk dual red-gold",
+    "dual red blue": "silk dual red-blue",
+    "dual blue green": "silk dual blue-green",
+    "rainbow silk": "silk rainbow",
+}
+
+
+def resolve_color_hex(color: str, material: str, explicit_hex: str) -> str | None:
+    if explicit_hex.strip():
+        hx = explicit_hex.strip().upper()
+        return hx if hx.startswith("#") else f"#{hx}"
+    if not color.strip():
+        return None
+    key = " ".join(color.strip().lower().split())
+    mat_low = material.strip().lower()
+    candidates = [key]
+    if "silk" in mat_low and not key.startswith("silk "):
+        candidates.insert(0, f"silk {key}")
+    elif "matte" in mat_low and not key.startswith("matte "):
+        candidates.insert(0, f"matte {key}")
+    elif "glow" in mat_low and not key.startswith("glow "):
+        candidates.insert(0, f"glow {key}")
+    elif "sparkle" in mat_low and not key.startswith("sparkle "):
+        candidates.insert(0, f"sparkle {key}")
+    elif "marble" in mat_low and not key.startswith("marble "):
+        candidates.insert(0, f"marble {key}")
+
+    for cand in candidates:
+        canonical = SUNLU_COLOR_ALIASES.get(cand, cand)
+        if canonical in SUNLU_COLORS:
+            return SUNLU_COLORS[canonical][1]
+    return None
+
 
 def resolve_material_spec(vendor: str, material: str) -> dict[str, object]:
     key = " ".join(material.strip().lower().split())
@@ -863,9 +1086,12 @@ def find_parent_preset(
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Add a Bambu Studio user filament preset.")
     p.add_argument("--list-sunlu", action="store_true", help="List all supported SUNLU filament types and exit")
+    p.add_argument("--list-colors", action="store_true", help="List all built-in SUNLU colors and hex codes and exit")
     p.add_argument("--vendor", default="", help="Filament brand, e.g. SUNLU")
     p.add_argument("--material", default="", help="Material/finish, e.g. 'Silk PLA', 'PLA+ 2.0', 'PLA Meta'")
-    p.add_argument("--color", default="", help="Color name, e.g. Pink or Gold")
+    p.add_argument("--color", default="", help="Color name, e.g. Pink, Silk Pink, or Gold")
+    p.add_argument("--hex", dest="color_hex", default="", help="Explicit #RRGGBB hex swatch override")
+    p.add_argument("--no-default-color", action="store_true", help="Omit default_filament_colour so AMS slot color applies")
     p.add_argument("--name", default="", help="Optional full preset name override")
     p.add_argument("--machine", default="", help="Override machine from BambuStudio.conf")
     p.add_argument("--parent", default="", help="Override system parent preset name")
@@ -893,13 +1119,23 @@ def print_sunlu_catalog() -> None:
         )
 
 
+def print_sunlu_colors() -> None:
+    print(f"{'Color Name':<34} {'Hex'}")
+    print("-" * 44)
+    for display_name, hex_code in SUNLU_COLORS.values():
+        print(f"{display_name:<34} {hex_code}")
+
+
 def main() -> int:
     args = build_parser().parse_args()
     if args.list_sunlu:
         print_sunlu_catalog()
         return 0
+    if args.list_colors:
+        print_sunlu_colors()
+        return 0
     if not args.vendor or not args.material:
-        print("error: --vendor and --material are required (or pass --list-sunlu)", file=sys.stderr)
+        print("error: --vendor and --material are required (or pass --list-sunlu / --list-colors)", file=sys.stderr)
         return 2
 
     user_id, version, default_machine = load_studio_context(BAMBU_DIR)
@@ -933,32 +1169,39 @@ def main() -> int:
     density = str(args.density if args.density is not None else defaults["density"])
     vitrification = str(args.vitrification if args.vitrification is not None else defaults["vitrification"])
     cost = str(args.cost if args.cost is not None else defaults["cost"])
+    color_hex = resolve_color_hex(args.color, args.material, args.color_hex)
 
-    preset_json = {
+    preset_json: dict[str, object] = {
         "compatible_printers": [machine],
-        "eng_plate_temp": [bed_temp],
-        "eng_plate_temp_initial_layer": [bed_temp],
-        "filament_cost": [cost],
-        "filament_density": [density],
-        "filament_flow_ratio": [flow_ratio],
-        "filament_max_volumetric_speed": [mvs],
-        "filament_settings_id": [preset_name],
-        "filament_vendor": [args.vendor.strip()],
-        "from": "User",
-        "hot_plate_temp": [bed_temp],
-        "hot_plate_temp_initial_layer": [bed_temp],
-        "inherits": parent_name,
-        "is_custom_defined": "0",
-        "name": preset_name,
-        "nozzle_temperature": [nozzle_temp],
-        "nozzle_temperature_initial_layer": [nozzle_temp],
-        "nozzle_temperature_range_high": [nozzle_high],
-        "nozzle_temperature_range_low": [nozzle_low],
-        "temperature_vitrification": [vitrification],
-        "textured_plate_temp": [bed_temp],
-        "textured_plate_temp_initial_layer": [bed_temp],
-        "version": version,
     }
+    if color_hex and not args.no_default_color:
+        preset_json["default_filament_colour"] = [color_hex]
+    preset_json.update(
+        {
+            "eng_plate_temp": [bed_temp],
+            "eng_plate_temp_initial_layer": [bed_temp],
+            "filament_cost": [cost],
+            "filament_density": [density],
+            "filament_flow_ratio": [flow_ratio],
+            "filament_max_volumetric_speed": [mvs],
+            "filament_settings_id": [preset_name],
+            "filament_vendor": [args.vendor.strip()],
+            "from": "User",
+            "hot_plate_temp": [bed_temp],
+            "hot_plate_temp_initial_layer": [bed_temp],
+            "inherits": parent_name,
+            "is_custom_defined": "0",
+            "name": preset_name,
+            "nozzle_temperature": [nozzle_temp],
+            "nozzle_temperature_initial_layer": [nozzle_temp],
+            "nozzle_temperature_range_high": [nozzle_high],
+            "nozzle_temperature_range_low": [nozzle_low],
+            "temperature_vitrification": [vitrification],
+            "textured_plate_temp": [bed_temp],
+            "textured_plate_temp_initial_layer": [bed_temp],
+            "version": version,
+        }
+    )
 
     info_text = (
         f"sync_info = create\n"
@@ -977,8 +1220,10 @@ def main() -> int:
         print(json.dumps(preset_json, indent=4))
         print(f"\n=== {info_path} ===")
         print(info_text, end="")
+        if color_hex:
+            print(f"\nColor swatch: {color_hex}")
         if defaults.get("notes"):
-            print(f"\nNote: {defaults['notes']}")
+            print(f"Note: {defaults['notes']}")
         return 0
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -987,6 +1232,8 @@ def main() -> int:
 
     print(f"Created preset: {preset_name}")
     print(f"  Parent: {parent_name} (base_id={base_id})")
+    if color_hex:
+        print(f"  Color:  {color_hex}")
     print(f"  JSON:   {json_path}")
     print(f"  Info:   {info_path}")
     if defaults.get("notes"):

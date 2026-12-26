@@ -70,7 +70,8 @@ Check `~/Library/Application Support/BambuStudio/system/BBL/filament/` (or searc
 
 Start from the parent preset and override only what differs. Use **1-element string arrays** (`["220"]`) for all filament setting overrides in user presets, even if the system parent uses multi-element arrays.
 
-- **For SUNLU filaments:** read [references/sunlu-catalog.md](./references/sunlu-catalog.md) for the complete SUNLU catalog (30+ lines across PLA, PLA+, PLA+ 2.0, PLA Meta, High Speed PLA, Matte, Silk, Silk+/Dual/Tri-Color/Rainbow, Marble, Wood, Glow, Sparkle, PLA-CF, PETG, High Speed/Matte PETG, PETG-CF, ABS/Easy ABS/High Speed ABS, ASA, PC/PC-ABS, Easy PA/PA-CF/PA6-GF, TPU 95A/90A/Silk/High Speed, PVA, and HIPS), including exact Bambu SUNLU `@base` densities, flow ratios, and hardware warnings.
+- **For SUNLU filaments:** read [references/sunlu-catalog.md](./references/sunlu-catalog.md) for the complete SUNLU catalog (33 lines across PLA, PLA+, PLA+ 2.0, PLA Meta, High Speed PLA, Matte, Silk, Silk+/Dual/Tri-Color/Rainbow, Marble, Wood, Glow, Sparkle, PLA-CF, PETG, High Speed/Matte PETG, PETG-CF, ABS/Easy ABS/High Speed ABS, ASA, PC/PC-ABS, Easy PA/PA-CF/PA6-GF, TPU 95A/90A/Silk/High Speed, PVA, and HIPS), including exact Bambu SUNLU `@base` densities, flow ratios, and hardware warnings.
+- **For color hex swatches:** read [references/sunlu-colors.md](./references/sunlu-colors.md) (95+ SUNLU single-color, Silk, Dual/Tri-Color, Rainbow, Matte/Meta, and specialty hex codes). Include `"default_filament_colour": ["#RRGGBB"]` in the preset JSON so Bambu Studio automatically sets the swatch color (omit it if the user prefers the preset to inherit whatever AMS slot color is active).
 - **For other brands**, use the general defaults below (or override with spool/manufacturer specs):
 
 | Material | Nozzle (°C) | Range (°C) | Bed (°C) | Flow | Max Vol. Speed (mm³/s) | Density (g/cm³) | Vitrification (°C) |
@@ -105,6 +106,7 @@ Example: `SUNLU Silk PLA Gold @BBL X2D 0.4 nozzle`
     "compatible_printers": [
         "<machine>"
     ],
+    "default_filament_colour": ["<#RRGGBB>"],
     "eng_plate_temp": ["<bed_temp>"],
     "eng_plate_temp_initial_layer": ["<bed_temp>"],
     "filament_cost": ["<cost>"],

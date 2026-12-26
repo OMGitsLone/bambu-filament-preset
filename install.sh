@@ -106,6 +106,7 @@ copy_skill() {
   mkdir -p "$dest/references" "$dest/scripts"
   cp "$SRC_DIR/SKILL.md" "$dest/SKILL.md"
   cp "$SRC_DIR/references/sunlu-catalog.md" "$dest/references/sunlu-catalog.md"
+  cp "$SRC_DIR/references/sunlu-colors.md" "$dest/references/sunlu-colors.md"
   cp "$SRC_DIR/scripts/add_filament.py" "$dest/scripts/add_filament.py"
   chmod +x "$dest/scripts/add_filament.py"
 }

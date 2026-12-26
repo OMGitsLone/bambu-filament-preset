@@ -9,8 +9,9 @@ Includes a complete catalog of **33 SUNLU filament lines** (grounded in Bambu St
 ## What's included
 
 - [`SKILL.md`](./SKILL.md) — Agent instructions, workflow, material defaults, safety rules, and verification steps.
-- [`references/sunlu-catalog.md`](./references/sunlu-catalog.md) — Full SUNLU filament reference catalog (PLA, PLA+, PLA+ 2.0, PLA Meta, High Speed PLA, Matte, Silk, Silk+, Rainbow, Marble, Wood, Glow, Sparkle, PLA-CF, PETG, High Speed/Matte PETG, PETG-CF, ABS/Easy ABS/High Speed ABS, ASA, PC/PC-ABS, Easy PA/PA-CF/PA6-GF, TPU 95A/90A/Silk/High Speed, PVA, HIPS).
-- [`scripts/add_filament.py`](./scripts/add_filament.py) — Zero-dependency Python 3 CLI helper that reads your active printer, user ID, and Bambu Studio version from `BambuStudio.conf`, resolves the matching system parent preset and `base_id`, and writes both `.json` and `.info` files.
+- [`references/sunlu-catalog.md`](./references/sunlu-catalog.md) — Full SUNLU filament reference catalog (33 lines across PLA, PLA+, PLA+ 2.0, PLA Meta, High Speed PLA, Matte, Silk, Silk+, Rainbow, Marble, Wood, Glow, Sparkle, PLA-CF, PETG, High Speed/Matte PETG, PETG-CF, ABS/Easy ABS/High Speed ABS, ASA, PC/PC-ABS, Easy PA/PA-CF/PA6-GF, TPU 95A/90A/Silk/High Speed, PVA, HIPS).
+- [`references/sunlu-colors.md`](./references/sunlu-colors.md) — 95+ SUNLU color swatches and `#RRGGBB` hex codes (Silk, Dual/Tri-Color, Rainbow, Standard, Matte/Meta, Marble, Wood, Glow, Sparkle, CF), automatically written into `"default_filament_colour"` in Bambu Studio presets.
+- [`scripts/add_filament.py`](./scripts/add_filament.py) — Zero-dependency Python 3 CLI helper that reads your active printer, user ID, and Bambu Studio version from `BambuStudio.conf`, resolves the matching system parent preset, `base_id`, and color hex swatch, and writes both `.json` and `.info` files.
 - [`install.sh`](./install.sh) — One-command installer for Claude Code, OpenAI Codex, Gemini CLI, Google Antigravity, and Claude Desktop/web ZIP bundles.
 - [`prompts/web-chat-instructions.md`](./prompts/web-chat-instructions.md) — Ready-to-paste instructions for ChatGPT Custom GPTs / Projects and Gemini Gems.
 
@@ -71,7 +72,7 @@ npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent gemini-cli
 - **Codex CLI / Codex Desktop App:** Run `./install.sh --codex` (installs to `~/.codex/skills/bambu-filament-preset`) or `npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent codex`. Codex can directly install presets into Bambu Studio on your Mac.
 - **ChatGPT Web / Desktop App (Custom GPT or Project):**
   1. Create a **Custom GPT** (**Explore GPTs → Create**) or a **ChatGPT Project**.
-  2. Upload [`SKILL.md`](./SKILL.md) and [`references/sunlu-catalog.md`](./references/sunlu-catalog.md) as Knowledge files.
+  2. Upload [`SKILL.md`](./SKILL.md), [`references/sunlu-catalog.md`](./references/sunlu-catalog.md), and [`references/sunlu-colors.md`](./references/sunlu-colors.md) as Knowledge files.
   3. Paste the prompt from [`prompts/web-chat-instructions.md`](./prompts/web-chat-instructions.md) into the instructions field.
   *(Because web ChatGPT cannot write directly to your Mac's filesystem, it will generate the exact preset files and a one-line Terminal command to save them into Bambu Studio.)*
 
@@ -80,26 +81,27 @@ npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent gemini-cli
 - **Gemini CLI:** Run `./install.sh --gemini` (installs to `~/.gemini/skills/bambu-filament-preset`) or `npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent gemini-cli`.
 - **Gemini Web (Gems):**
   1. Open **Gemini → Gem manager → New Gem**.
-  2. Upload [`SKILL.md`](./SKILL.md) and [`references/sunlu-catalog.md`](./references/sunlu-catalog.md) as Knowledge files.
+  2. Upload [`SKILL.md`](./SKILL.md), [`references/sunlu-catalog.md`](./references/sunlu-catalog.md), and [`references/sunlu-colors.md`](./references/sunlu-colors.md) as Knowledge files.
   3. Paste the prompt from [`prompts/web-chat-instructions.md`](./prompts/web-chat-instructions.md) into the Gem instructions.
 
 ---
 
 ## Quick CLI usage
 
-List all built-in SUNLU filament profiles:
+List all built-in SUNLU filament profiles or color hex swatches:
 
 ```bash
 python3 scripts/add_filament.py --list-sunlu
+python3 scripts/add_filament.py --list-colors
 ```
 
-Preview a new preset without writing files:
+Preview a new preset without writing files (auto-resolves the Silk Gold `#D4AF37` swatch):
 
 ```bash
 python3 scripts/add_filament.py --vendor "SUNLU" --material "Silk PLA" --color "Gold" --dry-run
 ```
 
-Write the preset to Bambu Studio:
+Write the preset to Bambu Studio (optionally override the swatch with `--hex "#RRGGBB"` or omit it with `--no-default-color`):
 
 ```bash
 python3 scripts/add_filament.py --vendor "SUNLU" --material "PLA+ 2.0" --color "Black"
