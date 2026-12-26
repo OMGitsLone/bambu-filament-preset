@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Create a Bambu Studio user filament preset (.json + .info) on macOS.
+"""Create a Bambu Studio user filament preset (.json + .info) on macOS, Windows, or Linux.
 
 Reads the active user ID, Bambu Studio version, and configured printer from
-~/Library/Application Support/BambuStudio/BambuStudio.conf without modifying it,
-resolves the matching system parent preset and base_id, and writes both the
-preset JSON and cloud-sync .info file.
+BambuStudio.conf without modifying it, resolves the matching system parent
+preset and base_id, and writes both the preset JSON and cloud-sync .info file.
 
-Includes a complete catalog of SUNLU filament lines plus generic material
-defaults for other brands.
+Includes catalogs for 15 popular filament brands plus generic defaults.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -27,7 +27,39 @@ from brands_data import (
     TIER12_MATERIAL_ALIASES,
 )
 
-BAMBU_DIR = Path.home() / "Library" / "Application Support" / "BambuStudio"
+def detect_bambu_dir(explicit_dir: str = "") -> Path:
+    """Locate the Bambu Studio config directory on macOS, Windows, or Linux."""
+    override = explicit_dir.strip() or os.environ.get("BAMBU_STUDIO_DIR", "").strip()
+    if override:
+        return Path(override).expanduser()
+
+    home = Path.home()
+    if sys.platform == "darwin":
+        return home / "Library" / "Application Support" / "BambuStudio"
+    if sys.platform == "win32":
+        appdata = os.environ.get("APPDATA", "").strip()
+        if appdata:
+            return Path(appdata) / "BambuStudio"
+        return home / "AppData" / "Roaming" / "BambuStudio"
+
+    # Linux / BSD: check XDG_CONFIG_HOME, ~/.config, then Flatpak
+    candidates: list[Path] = []
+    xdg = os.environ.get("XDG_CONFIG_HOME", "").strip()
+    if xdg:
+        candidates.append(Path(xdg).expanduser() / "BambuStudio")
+    candidates.append(home / ".config" / "BambuStudio")
+    candidates.append(
+        home / ".var" / "app" / "com.bambulab.BambuStudio" / "config" / "BambuStudio"
+    )
+    for cand in candidates:
+        if cand.exists():
+            return cand
+    return candidates[0]
+
+
+def sanitize_filename(name: str) -> str:
+    """Replace characters disallowed in filenames on Windows/macOS/Linux."""
+    return re.sub(r'[<>:"/\\|?*]+', "-", name).strip()
 
 MATERIAL_DEFAULTS: dict[str, dict[str, object]] = {
     "silk pla": {
@@ -1123,6 +1155,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--hex", dest="color_hex", default="", help="Explicit #RRGGBB hex swatch override")
     p.add_argument("--no-default-color", action="store_true", help="Omit default_filament_colour so AMS slot color applies")
     p.add_argument("--name", default="", help="Optional full preset name override")
+    p.add_argument("--bambu-dir", default="", help="Override Bambu Studio config directory (or set BAMBU_STUDIO_DIR)")
     p.add_argument("--machine", default="", help="Override machine from BambuStudio.conf")
     p.add_argument("--parent", default="", help="Override system parent preset name")
     p.add_argument("--nozzle-temp", type=int, default=None)
@@ -1188,7 +1221,8 @@ def main() -> int:
         print("error: --vendor and --material are required (or pass --list-brands / --list-materials / --list-colors)", file=sys.stderr)
         return 2
 
-    user_id, version, default_machine = load_studio_context(BAMBU_DIR)
+    bambu_dir = detect_bambu_dir(args.bambu_dir)
+    user_id, version, default_machine = load_studio_context(bambu_dir)
     machine = args.machine or default_machine
     suffix = short_printer_suffix(machine)
 
@@ -1197,7 +1231,7 @@ def main() -> int:
     defaults = resolve_material_spec(args.vendor, args.material)
 
     parent_name, base_id = find_parent_preset(
-        BAMBU_DIR,
+        bambu_dir,
         str(defaults["parent_prefix"]),
         machine,
         args.parent or None,
@@ -1263,9 +1297,10 @@ def main() -> int:
         f"updated_time = {int(time.time())}\n"
     )
 
-    out_dir = BAMBU_DIR / "user" / user_id / "filament"
-    json_path = out_dir / f"{preset_name}.json"
-    info_path = out_dir / f"{preset_name}.info"
+    safe_file_stem = sanitize_filename(preset_name)
+    out_dir = bambu_dir / "user" / user_id / "filament"
+    json_path = out_dir / f"{safe_file_stem}.json"
+    info_path = out_dir / f"{safe_file_stem}.info"
 
     if args.dry_run:
         print(f"=== {json_path} ===")

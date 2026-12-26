@@ -1,11 +1,11 @@
 ---
 name: bambu-filament-preset
 description: >-
-  Creates and installs custom user filament presets directly into Bambu Studio on macOS
-  (with cloud-sync metadata) for the user's configured Bambu Lab printer and nozzle.
-  Use when the user pastes a filament product name/link or asks to add a new filament
-  brand, material, or color (e.g., SUNLU Silk PLA, Hatchbox Matte PLA, eSUN PETG) to
-  their Bambu Lab printer or Bambu Studio.
+  Creates and installs custom user filament presets directly into Bambu Studio on macOS,
+  Windows, and Linux (with cloud-sync metadata) for the user's configured Bambu Lab
+  printer and nozzle. Use when the user pastes a filament product name/link or asks to
+  add a new filament brand, material, or color (e.g., SUNLU Silk PLA, Hatchbox Matte PLA,
+  eSUN PETG) to their Bambu Lab printer or Bambu Studio.
 ---
 
 # Bambu Filament Preset
@@ -30,7 +30,14 @@ Parse what you can directly from the request (including pasted Amazon/store titl
 
 ### 1. Inspect the user's Bambu Studio configuration
 
-Read `~/Library/Application Support/BambuStudio/BambuStudio.conf` and extract:
+Locate `<bambu_dir>` based on the user's OS:
+
+- **macOS:** `~/Library/Application Support/BambuStudio`
+- **Windows:** `%APPDATA%\BambuStudio` (`C:\Users\<user>\AppData\Roaming\BambuStudio`)
+- **Linux (native / AppImage):** `~/.config/BambuStudio` (or `$XDG_CONFIG_HOME/BambuStudio`)
+- **Linux (Flatpak):** `~/.var/app/com.bambulab.BambuStudio/config/BambuStudio`
+
+Read `<bambu_dir>/BambuStudio.conf` and extract:
 
 - `app.preset_folder` → `<user_id>` (fall back to `default` if empty)
 - `app.version` → `<studio_version>` (e.g., `02.09.02.65`)
@@ -42,7 +49,7 @@ Read `~/Library/Application Support/BambuStudio/BambuStudio.conf` and extract:
 
 ### 2. Pick the system parent preset and `base_id`
 
-Check `~/Library/Application Support/BambuStudio/system/BBL/filament/` (or search `system/BBL.json`) for the best system parent matching the user's `<machine>` (derive suffix from `<machine>`, e.g., `Bambu Lab X2D 0.4 nozzle` → `@BBL X2D 0.4 nozzle`):
+Check `<bambu_dir>/system/BBL/filament/` (or search `<bambu_dir>/system/BBL.json`) for the best system parent matching the user's `<machine>` (derive suffix from `<machine>`, e.g., `Bambu Lab X2D 0.4 nozzle` → `@BBL X2D 0.4 nozzle`):
 
 | Filament type | Preferred system parent (with machine suffix) |
 |---|---|
@@ -96,7 +103,7 @@ python3 <skill-dir>/scripts/add_filament.py \
   --color "Black"
 ```
 
-Or write both files directly to `~/Library/Application Support/BambuStudio/user/<user_id>/filament/`:
+Or write both files directly to `<bambu_dir>/user/<user_id>/filament/`:
 
 **Preset name format:** `<Vendor> <Material> <Color> @<short_printer>`
 Example: `SUNLU Silk PLA Gold @BBL X2D 0.4 nozzle`
