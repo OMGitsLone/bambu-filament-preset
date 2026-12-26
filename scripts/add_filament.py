@@ -18,6 +18,15 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from brands_data import (
+    BRAND_ALIASES,
+    BRAND_DISPLAY_NAMES,
+    EXTRA_BRAND_COLORS,
+    TIER12_CATALOGS,
+    TIER12_MATERIAL_ALIASES,
+)
+
 BAMBU_DIR = Path.home() / "Library" / "Application Support" / "BambuStudio"
 
 MATERIAL_DEFAULTS: dict[str, dict[str, object]] = {
@@ -994,6 +1003,22 @@ SUNLU_COLOR_ALIASES: dict[str, str] = {
 }
 
 
+ALL_COLORS: dict[str, tuple[str, str]] = {**SUNLU_COLORS, **EXTRA_BRAND_COLORS}
+
+
+def canonical_brand_key(vendor: str) -> str:
+    key = " ".join(vendor.strip().lower().split())
+    return BRAND_ALIASES.get(key, key)
+
+
+def get_brand_catalog(brand_key: str) -> tuple[dict[str, dict[str, object]] | None, dict[str, str]]:
+    if brand_key in ("sunlu", "jayo"):
+        return SUNLU_CATALOG, SUNLU_ALIASES
+    if brand_key in TIER12_CATALOGS:
+        return TIER12_CATALOGS[brand_key], TIER12_MATERIAL_ALIASES.get(brand_key, {})
+    return None, {}
+
+
 def resolve_color_hex(color: str, material: str, explicit_hex: str) -> str | None:
     if explicit_hex.strip():
         hx = explicit_hex.strip().upper()
@@ -1016,17 +1041,19 @@ def resolve_color_hex(color: str, material: str, explicit_hex: str) -> str | Non
 
     for cand in candidates:
         canonical = SUNLU_COLOR_ALIASES.get(cand, cand)
-        if canonical in SUNLU_COLORS:
-            return SUNLU_COLORS[canonical][1]
+        if canonical in ALL_COLORS:
+            return ALL_COLORS[canonical][1]
     return None
 
 
 def resolve_material_spec(vendor: str, material: str) -> dict[str, object]:
     key = " ".join(material.strip().lower().split())
-    if vendor.strip().lower() == "sunlu":
-        canonical = SUNLU_ALIASES.get(key, key)
-        if canonical in SUNLU_CATALOG:
-            return SUNLU_CATALOG[canonical]
+    brand_key = canonical_brand_key(vendor)
+    catalog, aliases = get_brand_catalog(brand_key)
+    if catalog is not None:
+        canonical = aliases.get(key, key)
+        if canonical in catalog:
+            return catalog[canonical]
     return MATERIAL_DEFAULTS.get(key, MATERIAL_DEFAULTS["pla"])
 
 
@@ -1070,12 +1097,13 @@ def find_parent_preset(
     )
 
     for name in candidates:
-        for path in [filament_dir / f"{name}.json", *filament_dir.rglob(f"{name}.json")]:
-            if path.exists():
-                data = json.loads(path.read_text(encoding="utf-8"))
-                compat = data.get("compatible_printers", [])
-                if not compat or machine in compat:
-                    return str(data.get("name", name)), str(data.get("setting_id", ""))
+        direct = filament_dir / f"{name}.json"
+        matches = [direct] if direct.exists() else list(filament_dir.rglob(f"{name}.json"))
+        for path in matches:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            compat = data.get("compatible_printers", [])
+            if not compat or machine in compat:
+                return str(data.get("name", name)), str(data.get("setting_id", ""))
 
     raise FileNotFoundError(
         f"Could not find compatible system parent for '{parent_prefix}' and '{machine}'. "
@@ -1085,11 +1113,13 @@ def find_parent_preset(
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Add a Bambu Studio user filament preset.")
+    p.add_argument("--list-brands", action="store_true", help="List all supported filament brands and exit")
+    p.add_argument("--list-materials", metavar="BRAND", default="", help="List built-in materials for BRAND (e.g. sunlu, esun, elegoo, polymaker)")
     p.add_argument("--list-sunlu", action="store_true", help="List all supported SUNLU filament types and exit")
-    p.add_argument("--list-colors", action="store_true", help="List all built-in SUNLU colors and hex codes and exit")
-    p.add_argument("--vendor", default="", help="Filament brand, e.g. SUNLU")
-    p.add_argument("--material", default="", help="Material/finish, e.g. 'Silk PLA', 'PLA+ 2.0', 'PLA Meta'")
-    p.add_argument("--color", default="", help="Color name, e.g. Pink, Silk Pink, or Gold")
+    p.add_argument("--list-colors", action="store_true", help="List all built-in filament colors and hex codes and exit")
+    p.add_argument("--vendor", default="", help="Filament brand, e.g. SUNLU, eSUN, Elegoo, Polymaker, Overture, Hatchbox")
+    p.add_argument("--material", default="", help="Material/finish, e.g. 'Silk PLA', 'Rapid PLA+', 'PolyTerra PLA'")
+    p.add_argument("--color", default="", help="Color name, e.g. Pink, Silk Pink, Gold, Charcoal Black")
     p.add_argument("--hex", dest="color_hex", default="", help="Explicit #RRGGBB hex swatch override")
     p.add_argument("--no-default-color", action="store_true", help="Omit default_filament_colour so AMS slot color applies")
     p.add_argument("--name", default="", help="Optional full preset name override")
@@ -1108,40 +1138,62 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def print_sunlu_catalog() -> None:
-    print(f"{'SUNLU Type':<18} {'Nozzle':<12} {'Bed':<6} {'MVS':<6} {'Parent Prefix'}")
-    print("-" * 74)
-    for spec in SUNLU_CATALOG.values():
+def print_brands() -> None:
+    print(f"{'Brand':<16} {'Materials':<11} {'Flag Example'}")
+    print("-" * 62)
+    for key, display in BRAND_DISPLAY_NAMES.items():
+        catalog, _ = get_brand_catalog(key)
+        count = len(catalog) if catalog else 0
+        print(f"{display:<16} {count:<11} --list-materials \"{display}\"")
+
+
+def print_brand_materials(brand: str) -> int:
+    brand_key = canonical_brand_key(brand)
+    catalog, _ = get_brand_catalog(brand_key)
+    if catalog is None:
+        print(f"Unknown brand '{brand}'. Run --list-brands to see built-in brands.", file=sys.stderr)
+        return 2
+    display = BRAND_DISPLAY_NAMES.get(brand_key, brand)
+    print(f"{display + ' Material':<22} {'Nozzle':<13} {'Bed':<6} {'MVS':<6} {'Parent Prefix'}")
+    print("-" * 78)
+    for spec in catalog.values():
         temp_str = f"{spec['nozzle_temp']} ({spec['nozzle_low']}-{spec['nozzle_high']})"
         print(
-            f"{spec['display']:<18} {temp_str:<12} {spec['bed_temp']:<6} "
+            f"{spec['display']:<22} {temp_str:<13} {spec['bed_temp']:<6} "
             f"{spec['mvs']:<6} {spec['parent_prefix']}"
         )
+    return 0
 
 
 def print_sunlu_colors() -> None:
     print(f"{'Color Name':<34} {'Hex'}")
     print("-" * 44)
-    for display_name, hex_code in SUNLU_COLORS.values():
+    for display_name, hex_code in ALL_COLORS.values():
         print(f"{display_name:<34} {hex_code}")
 
 
 def main() -> int:
     args = build_parser().parse_args()
-    if args.list_sunlu:
-        print_sunlu_catalog()
+    if args.list_brands:
+        print_brands()
         return 0
+    if args.list_materials:
+        return print_brand_materials(args.list_materials)
+    if args.list_sunlu:
+        return print_brand_materials("sunlu")
     if args.list_colors:
         print_sunlu_colors()
         return 0
     if not args.vendor or not args.material:
-        print("error: --vendor and --material are required (or pass --list-sunlu / --list-colors)", file=sys.stderr)
+        print("error: --vendor and --material are required (or pass --list-brands / --list-materials / --list-colors)", file=sys.stderr)
         return 2
 
     user_id, version, default_machine = load_studio_context(BAMBU_DIR)
     machine = args.machine or default_machine
     suffix = short_printer_suffix(machine)
 
+    brand_key = canonical_brand_key(args.vendor)
+    vendor_display = BRAND_DISPLAY_NAMES.get(brand_key, args.vendor.strip())
     defaults = resolve_material_spec(args.vendor, args.material)
 
     parent_name, base_id = find_parent_preset(
@@ -1155,7 +1207,7 @@ def main() -> int:
         preset_name = args.name
     else:
         material_label = str(defaults.get("display", args.material.strip()))
-        parts = [args.vendor.strip(), material_label]
+        parts = [vendor_display, material_label]
         if args.color.strip():
             parts.append(args.color.strip())
         preset_name = f"{' '.join(parts)} @{suffix}"
@@ -1185,7 +1237,7 @@ def main() -> int:
             "filament_flow_ratio": [flow_ratio],
             "filament_max_volumetric_speed": [mvs],
             "filament_settings_id": [preset_name],
-            "filament_vendor": [args.vendor.strip()],
+            "filament_vendor": [vendor_display],
             "from": "User",
             "hot_plate_temp": [bed_temp],
             "hot_plate_temp_initial_layer": [bed_temp],

@@ -70,8 +70,9 @@ Check `~/Library/Application Support/BambuStudio/system/BBL/filament/` (or searc
 
 Start from the parent preset and override only what differs. Use **1-element string arrays** (`["220"]`) for all filament setting overrides in user presets, even if the system parent uses multi-element arrays.
 
-- **For SUNLU filaments:** read [references/sunlu-catalog.md](./references/sunlu-catalog.md) for the complete SUNLU catalog (33 lines across PLA, PLA+, PLA+ 2.0, PLA Meta, High Speed PLA, Matte, Silk, Silk+/Dual/Tri-Color/Rainbow, Marble, Wood, Glow, Sparkle, PLA-CF, PETG, High Speed/Matte PETG, PETG-CF, ABS/Easy ABS/High Speed ABS, ASA, PC/PC-ABS, Easy PA/PA-CF/PA6-GF, TPU 95A/90A/Silk/High Speed, PVA, and HIPS), including exact Bambu SUNLU `@base` densities, flow ratios, and hardware warnings.
-- **For color hex swatches:** read [references/sunlu-colors.md](./references/sunlu-colors.md) (95+ SUNLU single-color, Silk, Dual/Tri-Color, Rainbow, Matte/Meta, and specialty hex codes). Include `"default_filament_colour": ["#RRGGBB"]` in the preset JSON so Bambu Studio automatically sets the swatch color (omit it if the user prefers the preset to inherit whatever AMS slot color is active).
+- **For SUNLU & JAYO filaments:** read [references/sunlu-catalog.md](./references/sunlu-catalog.md) (33 SUNLU lines grounded in Bambu Studio's `SUNLU/* @base.json` profiles + SUNLU official specs; JAYO mirrors SUNLU).
+- **For Tier 1 & Tier 2 brands:** read [references/brands-catalog.md](./references/brands-catalog.md) covering **eSUN, Elegoo, Polymaker (Panchroma & Fiberon), Overture, Hatchbox, JAYO, Inland, Creality, Anycubic, Eryone, Amolen, Cookiecad, Kingroon, and IIID Max** (15 built-in brands total).
+- **For color hex swatches:** read [references/sunlu-colors.md](./references/sunlu-colors.md) (120+ SUNLU & brand signature hex codes in `add_filament.py`). Include `"default_filament_colour": ["#RRGGBB"]` in the preset JSON so Bambu Studio automatically sets the swatch color (omit it if the user prefers the preset to inherit whatever AMS slot color is active).
 - **For other brands**, use the general defaults below (or override with spool/manufacturer specs):
 
 | Material | Nozzle (°C) | Range (°C) | Bed (°C) | Flow | Max Vol. Speed (mm³/s) | Density (g/cm³) | Vitrification (°C) |
@@ -86,7 +87,7 @@ Start from the parent preset and override only what differs. Use **1-element str
 
 ### 4. Write the `.json` and `.info` files
 
-You can either run the bundled helper script [add_filament.py](./scripts/add_filament.py) from this skill's directory (which automatically looks up SUNLU's full catalog and aliases; pass `--list-sunlu` to view all built-in SUNLU types):
+You can either run the bundled helper script [add_filament.py](./scripts/add_filament.py) from this skill's directory (which automatically looks up all 15 built-in brands, material aliases, and color swatches; pass `--list-brands`, `--list-materials <brand>`, or `--list-colors` to inspect):
 
 ```bash
 python3 <skill-dir>/scripts/add_filament.py \
