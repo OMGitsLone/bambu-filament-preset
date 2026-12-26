@@ -1,6 +1,8 @@
 # bambu-filament-preset
 
-An agent skill for creating and installing custom user filament presets directly into **Bambu Studio** on macOS (with cloud-sync `.info` metadata) for your configured Bambu Lab printer and nozzle.
+An Agent Skill for creating and installing custom user filament presets directly into **Bambu Studio** on macOS (with cloud-sync `.info` metadata) for your configured Bambu Lab printer and nozzle.
+
+Works across **Claude**, **ChatGPT / OpenAI Codex**, and **Gemini / Antigravity**.
 
 Includes a complete catalog of **33 SUNLU filament lines** (grounded in Bambu Studio's built-in `SUNLU/* @base.json` profiles plus SUNLU's published specifications) as well as generic defaults for any other brand.
 
@@ -9,14 +11,79 @@ Includes a complete catalog of **33 SUNLU filament lines** (grounded in Bambu St
 - [`SKILL.md`](./SKILL.md) — Agent instructions, workflow, material defaults, safety rules, and verification steps.
 - [`references/sunlu-catalog.md`](./references/sunlu-catalog.md) — Full SUNLU filament reference catalog (PLA, PLA+, PLA+ 2.0, PLA Meta, High Speed PLA, Matte, Silk, Silk+, Rainbow, Marble, Wood, Glow, Sparkle, PLA-CF, PETG, High Speed/Matte PETG, PETG-CF, ABS/Easy ABS/High Speed ABS, ASA, PC/PC-ABS, Easy PA/PA-CF/PA6-GF, TPU 95A/90A/Silk/High Speed, PVA, HIPS).
 - [`scripts/add_filament.py`](./scripts/add_filament.py) — Zero-dependency Python 3 CLI helper that reads your active printer, user ID, and Bambu Studio version from `BambuStudio.conf`, resolves the matching system parent preset and `base_id`, and writes both `.json` and `.info` files.
+- [`install.sh`](./install.sh) — One-command installer for Claude Code, OpenAI Codex, Gemini CLI, Google Antigravity, and Claude Desktop/web ZIP bundles.
+- [`prompts/web-chat-instructions.md`](./prompts/web-chat-instructions.md) — Ready-to-paste instructions for ChatGPT Custom GPTs / Projects and Gemini Gems.
 
-## Installation
+---
 
-Copy this folder into your global agent skills directory:
+## Install
+
+### Option 1: One-line installer (`install.sh`)
+
+Install to all detected agents on your Mac (or pass `--all`):
 
 ```bash
-cp -R . ~/.gemini/config/skills/bambu-filament-preset
+curl -fsSL https://raw.githubusercontent.com/OMGitsLone/bambu-filament-preset/main/install.sh | bash -s -- --all
 ```
+
+Or target specific platforms:
+
+```bash
+# Claude Code (~/.claude/skills/bambu-filament-preset)
+curl -fsSL https://raw.githubusercontent.com/OMGitsLone/bambu-filament-preset/main/install.sh | bash -s -- --claude
+
+# ChatGPT / OpenAI Codex (~/.codex/skills/bambu-filament-preset)
+curl -fsSL https://raw.githubusercontent.com/OMGitsLone/bambu-filament-preset/main/install.sh | bash -s -- --codex
+
+# Gemini CLI (~/.gemini/skills/bambu-filament-preset)
+curl -fsSL https://raw.githubusercontent.com/OMGitsLone/bambu-filament-preset/main/install.sh | bash -s -- --gemini
+
+# Google Antigravity (~/.gemini/config/skills/bambu-filament-preset)
+curl -fsSL https://raw.githubusercontent.com/OMGitsLone/bambu-filament-preset/main/install.sh | bash -s -- --antigravity
+```
+
+### Option 2: `npx skills` (Claude Code, Codex, Gemini CLI)
+
+```bash
+# Interactive (pick agents)
+npx skills@latest add OMGitsLone/bambu-filament-preset -g
+
+# Or target a specific agent directly
+npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent claude-code
+npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent codex
+npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent gemini-cli
+```
+
+---
+
+## Platform-by-Platform Guides
+
+### Claude
+- **Claude Code:** Run `./install.sh --claude` (installs to `~/.claude/skills/bambu-filament-preset`) or `npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent claude-code`. Claude Code can directly read `BambuStudio.conf` and install presets on your Mac.
+- **Claude Desktop / claude.ai (Skills upload):**
+  1. Build the ZIP bundle:
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/OMGitsLone/bambu-filament-preset/main/install.sh | bash -s -- --bundle
+     ```
+  2. Open **Claude → Settings → Capabilities → Skills → Upload skill** and upload `bambu-filament-preset.zip`.
+
+### ChatGPT / OpenAI
+- **Codex CLI / Codex Desktop App:** Run `./install.sh --codex` (installs to `~/.codex/skills/bambu-filament-preset`) or `npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent codex`. Codex can directly install presets into Bambu Studio on your Mac.
+- **ChatGPT Web / Desktop App (Custom GPT or Project):**
+  1. Create a **Custom GPT** (**Explore GPTs → Create**) or a **ChatGPT Project**.
+  2. Upload [`SKILL.md`](./SKILL.md) and [`references/sunlu-catalog.md`](./references/sunlu-catalog.md) as Knowledge files.
+  3. Paste the prompt from [`prompts/web-chat-instructions.md`](./prompts/web-chat-instructions.md) into the instructions field.
+  *(Because web ChatGPT cannot write directly to your Mac's filesystem, it will generate the exact preset files and a one-line Terminal command to save them into Bambu Studio.)*
+
+### Gemini
+- **Google Antigravity:** Run `./install.sh --antigravity` (installs to `~/.gemini/config/skills/bambu-filament-preset`).
+- **Gemini CLI:** Run `./install.sh --gemini` (installs to `~/.gemini/skills/bambu-filament-preset`) or `npx skills@latest add OMGitsLone/bambu-filament-preset -g --agent gemini-cli`.
+- **Gemini Web (Gems):**
+  1. Open **Gemini → Gem manager → New Gem**.
+  2. Upload [`SKILL.md`](./SKILL.md) and [`references/sunlu-catalog.md`](./references/sunlu-catalog.md) as Knowledge files.
+  3. Paste the prompt from [`prompts/web-chat-instructions.md`](./prompts/web-chat-instructions.md) into the Gem instructions.
+
+---
 
 ## Quick CLI usage
 
@@ -26,7 +93,7 @@ List all built-in SUNLU filament profiles:
 python3 scripts/add_filament.py --list-sunlu
 ```
 
-Create a new preset (dry run first):
+Preview a new preset without writing files:
 
 ```bash
 python3 scripts/add_filament.py --vendor "SUNLU" --material "Silk PLA" --color "Gold" --dry-run

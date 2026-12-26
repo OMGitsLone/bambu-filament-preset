@@ -85,10 +85,10 @@ Start from the parent preset and override only what differs. Use **1-element str
 
 ### 4. Write the `.json` and `.info` files
 
-You can either run the bundled helper script [add_filament.py](./scripts/add_filament.py) (which automatically looks up SUNLU's full catalog and aliases; pass `--list-sunlu` to view all built-in SUNLU types):
+You can either run the bundled helper script [add_filament.py](./scripts/add_filament.py) from this skill's directory (which automatically looks up SUNLU's full catalog and aliases; pass `--list-sunlu` to view all built-in SUNLU types):
 
 ```bash
-python3 ~/.gemini/config/skills/bambu-filament-preset/scripts/add_filament.py \
+python3 <skill-dir>/scripts/add_filament.py \
   --vendor "SUNLU" \
   --material "PLA+ 2.0" \
   --color "Black"
