@@ -1,0 +1,998 @@
+#!/usr/bin/env python3
+"""Create a Bambu Studio user filament preset (.json + .info) on macOS.
+
+Reads the active user ID, Bambu Studio version, and configured printer from
+~/Library/Application Support/BambuStudio/BambuStudio.conf without modifying it,
+resolves the matching system parent preset and base_id, and writes both the
+preset JSON and cloud-sync .info file.
+
+Includes a complete catalog of SUNLU filament lines plus generic material
+defaults for other brands.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+BAMBU_DIR = Path.home() / "Library" / "Application Support" / "BambuStudio"
+
+MATERIAL_DEFAULTS: dict[str, dict[str, object]] = {
+    "silk pla": {
+        "display": "Silk PLA",
+        "parent_prefix": "Generic PLA Silk",
+        "nozzle_temp": 220,
+        "nozzle_low": 200,
+        "nozzle_high": 230,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 10,
+        "density": 1.25,
+        "vitrification": 54,
+        "cost": 22.99,
+        "notes": "Set outer wall speed to 40-60 mm/s for maximum silk gloss.",
+    },
+    "pla": {
+        "display": "PLA",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 215,
+        "nozzle_low": 190,
+        "nozzle_high": 230,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 15,
+        "density": 1.24,
+        "vitrification": 55,
+        "cost": 19.99,
+    },
+    "pla+": {
+        "display": "PLA+",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 220,
+        "nozzle_low": 200,
+        "nozzle_high": 235,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 16,
+        "density": 1.24,
+        "vitrification": 55,
+        "cost": 21.99,
+    },
+    "matte pla": {
+        "display": "Matte PLA",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 215,
+        "nozzle_low": 190,
+        "nozzle_high": 230,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 14,
+        "density": 1.30,
+        "vitrification": 55,
+        "cost": 21.99,
+    },
+    "high speed pla": {
+        "display": "High Speed PLA",
+        "parent_prefix": "Generic PLA High Speed",
+        "nozzle_temp": 220,
+        "nozzle_low": 190,
+        "nozzle_high": 240,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 21,
+        "density": 1.24,
+        "vitrification": 55,
+        "cost": 21.99,
+    },
+    "pla-cf": {
+        "display": "PLA-CF",
+        "parent_prefix": "Generic PLA-CF",
+        "nozzle_temp": 225,
+        "nozzle_low": 210,
+        "nozzle_high": 245,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 12,
+        "density": 1.29,
+        "vitrification": 55,
+        "cost": 29.99,
+        "notes": "Abrasive: hardened steel nozzle (>=0.4 mm) required.",
+    },
+    "petg": {
+        "display": "PETG",
+        "parent_prefix": "Generic PETG",
+        "nozzle_temp": 245,
+        "nozzle_low": 225,
+        "nozzle_high": 260,
+        "bed_temp": 70,
+        "flow_ratio": 0.95,
+        "mvs": 12,
+        "density": 1.27,
+        "vitrification": 70,
+        "cost": 21.99,
+    },
+    "petg hf": {
+        "display": "PETG HF",
+        "parent_prefix": "Generic PETG HF",
+        "nozzle_temp": 250,
+        "nozzle_low": 230,
+        "nozzle_high": 265,
+        "bed_temp": 70,
+        "flow_ratio": 0.95,
+        "mvs": 18,
+        "density": 1.27,
+        "vitrification": 70,
+        "cost": 22.99,
+    },
+    "petg-cf": {
+        "display": "PETG-CF",
+        "parent_prefix": "Generic PETG-CF",
+        "nozzle_temp": 250,
+        "nozzle_low": 240,
+        "nozzle_high": 260,
+        "bed_temp": 75,
+        "flow_ratio": 0.95,
+        "mvs": 10,
+        "density": 1.29,
+        "vitrification": 72,
+        "cost": 29.99,
+        "notes": "Abrasive: hardened steel nozzle (>=0.4 mm) required.",
+    },
+    "abs": {
+        "display": "ABS",
+        "parent_prefix": "Generic ABS",
+        "nozzle_temp": 260,
+        "nozzle_low": 245,
+        "nozzle_high": 275,
+        "bed_temp": 95,
+        "flow_ratio": 0.95,
+        "mvs": 15,
+        "density": 1.05,
+        "vitrification": 90,
+        "cost": 22.99,
+        "notes": "Enclosure and ventilation required.",
+    },
+    "asa": {
+        "display": "ASA",
+        "parent_prefix": "Generic ASA",
+        "nozzle_temp": 260,
+        "nozzle_low": 240,
+        "nozzle_high": 270,
+        "bed_temp": 95,
+        "flow_ratio": 0.95,
+        "mvs": 15,
+        "density": 1.07,
+        "vitrification": 90,
+        "cost": 26.99,
+        "notes": "Enclosure and ventilation recommended.",
+    },
+    "pc": {
+        "display": "PC",
+        "parent_prefix": "Generic PC",
+        "nozzle_temp": 275,
+        "nozzle_low": 260,
+        "nozzle_high": 290,
+        "bed_temp": 100,
+        "flow_ratio": 0.95,
+        "mvs": 14,
+        "density": 1.20,
+        "vitrification": 110,
+        "cost": 32.99,
+        "notes": "Enclosure, dry filament, and bed glue stick required.",
+    },
+    "pa": {
+        "display": "PA",
+        "parent_prefix": "Generic PA",
+        "nozzle_temp": 265,
+        "nozzle_low": 250,
+        "nozzle_high": 280,
+        "bed_temp": 80,
+        "flow_ratio": 0.95,
+        "mvs": 10,
+        "density": 1.14,
+        "vitrification": 70,
+        "cost": 34.99,
+        "notes": "Very hygroscopic: dry thoroughly before printing; enclosure required.",
+    },
+    "pa-cf": {
+        "display": "PA-CF",
+        "parent_prefix": "Generic PA-CF",
+        "nozzle_temp": 275,
+        "nozzle_low": 260,
+        "nozzle_high": 290,
+        "bed_temp": 85,
+        "flow_ratio": 0.95,
+        "mvs": 10,
+        "density": 1.20,
+        "vitrification": 85,
+        "cost": 49.99,
+        "notes": "Abrasive: hardened steel nozzle, enclosure, and dry box required; use external spool.",
+    },
+    "tpu": {
+        "display": "TPU 95A",
+        "parent_prefix": "Generic TPU",
+        "nozzle_temp": 225,
+        "nozzle_low": 200,
+        "nozzle_high": 235,
+        "bed_temp": 45,
+        "flow_ratio": 0.98,
+        "mvs": 3.5,
+        "density": 1.21,
+        "vitrification": 40,
+        "cost": 29.99,
+        "notes": "Use external spool holder (not standard AMS).",
+    },
+    "tpu for ams": {
+        "display": "TPU for AMS",
+        "parent_prefix": "Generic TPU for AMS",
+        "nozzle_temp": 230,
+        "nozzle_low": 220,
+        "nozzle_high": 240,
+        "bed_temp": 35,
+        "flow_ratio": 0.98,
+        "mvs": 5,
+        "density": 1.21,
+        "vitrification": 45,
+        "cost": 34.99,
+    },
+    "pva": {
+        "display": "PVA",
+        "parent_prefix": "Generic PVA",
+        "nozzle_temp": 205,
+        "nozzle_low": 190,
+        "nozzle_high": 220,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 6,
+        "density": 1.23,
+        "vitrification": 45,
+        "cost": 39.99,
+        "notes": "Water-soluble support; extremely moisture-sensitive.",
+    },
+    "hips": {
+        "display": "HIPS",
+        "parent_prefix": "Generic HIPS",
+        "nozzle_temp": 240,
+        "nozzle_low": 225,
+        "nozzle_high": 255,
+        "bed_temp": 95,
+        "flow_ratio": 0.95,
+        "mvs": 12,
+        "density": 1.04,
+        "vitrification": 85,
+        "cost": 24.99,
+        "notes": "Dissolvable ABS support (D-Limonene); enclosure recommended.",
+    },
+}
+
+# Complete SUNLU filament catalog, grounded in Bambu Studio's built-in
+# system/BBL/filament/SUNLU/* @base.json profiles and SUNLU official specs.
+SUNLU_CATALOG: dict[str, dict[str, object]] = {
+    # --- Standard & High-Speed PLA ---
+    "pla": {
+        "display": "PLA",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 215,
+        "nozzle_low": 190,
+        "nozzle_high": 230,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 15,
+        "density": 1.24,
+        "vitrification": 55,
+        "cost": 17.99,
+    },
+    "pla+": {
+        "display": "PLA+",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 220,
+        "nozzle_low": 200,
+        "nozzle_high": 235,
+        "bed_temp": 55,
+        "flow_ratio": 1.0,
+        "mvs": 12,
+        "density": 1.23,
+        "vitrification": 54,
+        "cost": 18.99,
+    },
+    "pla+ 2.0": {
+        "display": "PLA+ 2.0",
+        "parent_prefix": "Generic PLA High Speed",
+        "nozzle_temp": 220,
+        "nozzle_low": 205,
+        "nozzle_high": 245,
+        "bed_temp": 55,
+        "flow_ratio": 1.0,
+        "mvs": 22,
+        "density": 1.21,
+        "vitrification": 54,
+        "cost": 18.99,
+    },
+    "pla meta": {
+        "display": "PLA Meta",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 195,
+        "nozzle_low": 185,
+        "nozzle_high": 225,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 18,
+        "density": 1.24,
+        "vitrification": 50,
+        "cost": 19.99,
+        "notes": "Low-temperature high-flow PLA; bump temp to 210-220 C for very fast prints.",
+    },
+    "high speed pla": {
+        "display": "High Speed PLA",
+        "parent_prefix": "Generic PLA High Speed",
+        "nozzle_temp": 225,
+        "nozzle_low": 190,
+        "nozzle_high": 260,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 24,
+        "density": 1.24,
+        "vitrification": 55,
+        "cost": 19.99,
+    },
+    "pla matte": {
+        "display": "PLA Matte",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 220,
+        "nozzle_low": 205,
+        "nozzle_high": 245,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 21,
+        "density": 1.30,
+        "vitrification": 54,
+        "cost": 25.99,
+    },
+    # --- Aesthetic & Specialty PLA ---
+    "silk pla": {
+        "display": "Silk PLA",
+        "parent_prefix": "Generic PLA Silk",
+        "nozzle_temp": 220,
+        "nozzle_low": 200,
+        "nozzle_high": 230,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 10,
+        "density": 1.25,
+        "vitrification": 54,
+        "cost": 22.99,
+        "notes": "Set outer wall speed to 40-60 mm/s for maximum silk gloss; dry before printing.",
+    },
+    "silk pla+": {
+        "display": "Silk PLA+",
+        "parent_prefix": "Generic PLA Silk",
+        "nozzle_temp": 230,
+        "nozzle_low": 205,
+        "nozzle_high": 235,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 16,
+        "density": 1.25,
+        "vitrification": 54,
+        "cost": 29.99,
+        "notes": "Matches Bambu SUNLU Silk PLA+ base; set outer wall speed to 40-60 mm/s (or lower MVS to 10-12) for peak shine.",
+    },
+    "rainbow pla": {
+        "display": "Rainbow PLA",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 215,
+        "nozzle_low": 195,
+        "nozzle_high": 230,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 15,
+        "density": 1.24,
+        "vitrification": 55,
+        "cost": 22.99,
+    },
+    "pla marble": {
+        "display": "PLA Marble",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 220,
+        "nozzle_low": 190,
+        "nozzle_high": 260,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 15,
+        "density": 1.25,
+        "vitrification": 54,
+        "cost": 31.99,
+        "notes": "Prefer >=0.4 mm nozzle (avoid 0.2 mm to prevent clogs).",
+    },
+    "wood pla": {
+        "display": "Wood PLA",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 215,
+        "nozzle_low": 195,
+        "nozzle_high": 260,
+        "bed_temp": 55,
+        "flow_ratio": 1.0,
+        "mvs": 16,
+        "density": 1.10,
+        "vitrification": 54,
+        "cost": 26.99,
+        "notes": "Mildly abrasive: use >=0.4 mm hardened nozzle and dry before printing.",
+    },
+    "glow pla": {
+        "display": "Glow PLA",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 220,
+        "nozzle_low": 200,
+        "nozzle_high": 240,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 14,
+        "density": 1.26,
+        "vitrification": 54,
+        "cost": 24.99,
+        "notes": "Abrasive: hardened steel nozzle required; watch PTFE wear if used in AMS.",
+    },
+    "sparkle pla": {
+        "display": "Sparkle PLA",
+        "parent_prefix": "Generic PLA",
+        "nozzle_temp": 220,
+        "nozzle_low": 200,
+        "nozzle_high": 230,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 14,
+        "density": 1.25,
+        "vitrification": 54,
+        "cost": 24.99,
+        "notes": "Use >=0.4 mm nozzle (hardened recommended).",
+    },
+    "pla-cf": {
+        "display": "PLA-CF",
+        "parent_prefix": "Generic PLA-CF",
+        "nozzle_temp": 230,
+        "nozzle_low": 215,
+        "nozzle_high": 245,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 12,
+        "density": 1.29,
+        "vitrification": 55,
+        "cost": 29.99,
+        "notes": "Abrasive: hardened steel nozzle required (>=0.4 mm, 0.6 mm ideal); dry at 50 C / 8 h.",
+    },
+    # --- PETG Family ---
+    "petg": {
+        "display": "PETG",
+        "parent_prefix": "Generic PETG",
+        "nozzle_temp": 245,
+        "nozzle_low": 220,
+        "nozzle_high": 260,
+        "bed_temp": 70,
+        "flow_ratio": 0.95,
+        "mvs": 12,
+        "density": 1.27,
+        "vitrification": 70,
+        "cost": 18.99,
+        "notes": "Dry at 65 C / 6 h; use glue stick as release agent on smooth plates.",
+    },
+    "high speed petg": {
+        "display": "High Speed PETG",
+        "parent_prefix": "Generic PETG HF",
+        "nozzle_temp": 250,
+        "nozzle_low": 230,
+        "nozzle_high": 265,
+        "bed_temp": 70,
+        "flow_ratio": 0.95,
+        "mvs": 18,
+        "density": 1.27,
+        "vitrification": 70,
+        "cost": 20.99,
+    },
+    "matte petg": {
+        "display": "Matte PETG",
+        "parent_prefix": "Generic PETG",
+        "nozzle_temp": 245,
+        "nozzle_low": 225,
+        "nozzle_high": 255,
+        "bed_temp": 70,
+        "flow_ratio": 0.95,
+        "mvs": 12,
+        "density": 1.27,
+        "vitrification": 70,
+        "cost": 21.99,
+    },
+    "petg-cf": {
+        "display": "PETG-CF",
+        "parent_prefix": "Generic PETG-CF",
+        "nozzle_temp": 250,
+        "nozzle_low": 240,
+        "nozzle_high": 260,
+        "bed_temp": 75,
+        "flow_ratio": 0.95,
+        "mvs": 10,
+        "density": 1.29,
+        "vitrification": 72,
+        "cost": 29.99,
+        "notes": "Abrasive: hardened steel nozzle required; dry at 70 C / 6 h.",
+    },
+    # --- Engineering (ABS, ASA, PC, PA) ---
+    "abs": {
+        "display": "ABS",
+        "parent_prefix": "Generic ABS",
+        "nozzle_temp": 260,
+        "nozzle_low": 245,
+        "nozzle_high": 275,
+        "bed_temp": 95,
+        "flow_ratio": 0.95,
+        "mvs": 15,
+        "density": 1.05,
+        "vitrification": 90,
+        "cost": 19.99,
+        "notes": "Enclosure and ventilation required.",
+    },
+    "easy abs": {
+        "display": "Easy ABS",
+        "parent_prefix": "Generic ABS",
+        "nozzle_temp": 255,
+        "nozzle_low": 240,
+        "nozzle_high": 270,
+        "bed_temp": 90,
+        "flow_ratio": 0.95,
+        "mvs": 15,
+        "density": 1.06,
+        "vitrification": 88,
+        "cost": 21.99,
+        "notes": "Lower-warp ABS; enclosure and ventilation still recommended.",
+    },
+    "high speed abs": {
+        "display": "High Speed ABS",
+        "parent_prefix": "Generic ABS",
+        "nozzle_temp": 265,
+        "nozzle_low": 250,
+        "nozzle_high": 280,
+        "bed_temp": 95,
+        "flow_ratio": 0.95,
+        "mvs": 20,
+        "density": 1.05,
+        "vitrification": 90,
+        "cost": 21.99,
+        "notes": "Enclosure and ventilation required.",
+    },
+    "asa": {
+        "display": "ASA",
+        "parent_prefix": "Generic ASA",
+        "nozzle_temp": 260,
+        "nozzle_low": 240,
+        "nozzle_high": 270,
+        "bed_temp": 95,
+        "flow_ratio": 0.95,
+        "mvs": 15,
+        "density": 1.07,
+        "vitrification": 90,
+        "cost": 24.99,
+        "notes": "UV-resistant outdoor filament; enclosure and ventilation required.",
+    },
+    "pc": {
+        "display": "PC",
+        "parent_prefix": "Generic PC",
+        "nozzle_temp": 275,
+        "nozzle_low": 260,
+        "nozzle_high": 290,
+        "bed_temp": 100,
+        "flow_ratio": 0.95,
+        "mvs": 14,
+        "density": 1.20,
+        "vitrification": 110,
+        "cost": 29.99,
+        "notes": "Enclosure, glue stick, and drying (80 C / 8 h) required.",
+    },
+    "pc-abs": {
+        "display": "PC-ABS",
+        "parent_prefix": "Generic PC",
+        "nozzle_temp": 270,
+        "nozzle_low": 255,
+        "nozzle_high": 285,
+        "bed_temp": 100,
+        "flow_ratio": 0.95,
+        "mvs": 14,
+        "density": 1.13,
+        "vitrification": 100,
+        "cost": 29.99,
+        "notes": "Enclosure and drying required.",
+    },
+    "easy pa": {
+        "display": "Easy PA",
+        "parent_prefix": "Generic PA",
+        "nozzle_temp": 265,
+        "nozzle_low": 250,
+        "nozzle_high": 280,
+        "bed_temp": 80,
+        "flow_ratio": 0.95,
+        "mvs": 10,
+        "density": 1.14,
+        "vitrification": 70,
+        "cost": 34.99,
+        "notes": "Very hygroscopic: dry at 80 C / 12 h and print from a dry box; enclosure required.",
+    },
+    "pa-cf": {
+        "display": "PA-CF",
+        "parent_prefix": "Generic PA-CF",
+        "nozzle_temp": 275,
+        "nozzle_low": 260,
+        "nozzle_high": 290,
+        "bed_temp": 85,
+        "flow_ratio": 0.95,
+        "mvs": 10,
+        "density": 1.20,
+        "vitrification": 85,
+        "cost": 49.99,
+        "notes": "Abrasive: hardened steel nozzle (0.4-0.6 mm), enclosure, dry at 80 C / 12 h; external spool recommended.",
+    },
+    "pa6-gf": {
+        "display": "PA6-GF",
+        "parent_prefix": "Generic PA-CF",
+        "nozzle_temp": 275,
+        "nozzle_low": 260,
+        "nozzle_high": 290,
+        "bed_temp": 85,
+        "flow_ratio": 0.95,
+        "mvs": 10,
+        "density": 1.32,
+        "vitrification": 85,
+        "cost": 44.99,
+        "notes": "Abrasive: hardened steel nozzle, enclosure, dry at 80 C / 12 h; external spool recommended.",
+    },
+    # --- Flexible (TPU) ---
+    "tpu 95a": {
+        "display": "TPU 95A",
+        "parent_prefix": "Generic TPU",
+        "nozzle_temp": 225,
+        "nozzle_low": 200,
+        "nozzle_high": 235,
+        "bed_temp": 45,
+        "flow_ratio": 0.98,
+        "mvs": 3.5,
+        "density": 1.21,
+        "vitrification": 40,
+        "cost": 25.99,
+        "notes": "External spool only (do not feed soft TPU through standard AMS); dry at 60 C / 6 h.",
+    },
+    "tpu 90a": {
+        "display": "TPU 90A",
+        "parent_prefix": "Generic TPU",
+        "nozzle_temp": 230,
+        "nozzle_low": 215,
+        "nozzle_high": 240,
+        "bed_temp": 45,
+        "flow_ratio": 0.98,
+        "mvs": 2.5,
+        "density": 1.20,
+        "vitrification": 40,
+        "cost": 27.99,
+        "notes": "Soft TPU: external spool only, print <=40 mm/s with minimal retraction.",
+    },
+    "silk tpu": {
+        "display": "Silk TPU",
+        "parent_prefix": "Generic TPU",
+        "nozzle_temp": 225,
+        "nozzle_low": 205,
+        "nozzle_high": 235,
+        "bed_temp": 45,
+        "flow_ratio": 0.98,
+        "mvs": 3.5,
+        "density": 1.21,
+        "vitrification": 40,
+        "cost": 27.99,
+        "notes": "External spool only; slow outer walls for glossy finish.",
+    },
+    "high speed tpu": {
+        "display": "High Speed TPU",
+        "parent_prefix": "Generic TPU",
+        "nozzle_temp": 230,
+        "nozzle_low": 210,
+        "nozzle_high": 240,
+        "bed_temp": 45,
+        "flow_ratio": 0.98,
+        "mvs": 6.0,
+        "density": 1.21,
+        "vitrification": 40,
+        "cost": 27.99,
+        "notes": "External spool only.",
+    },
+    # --- Support ---
+    "pva": {
+        "display": "PVA",
+        "parent_prefix": "Generic PVA",
+        "nozzle_temp": 205,
+        "nozzle_low": 190,
+        "nozzle_high": 220,
+        "bed_temp": 55,
+        "flow_ratio": 0.98,
+        "mvs": 6.0,
+        "density": 1.23,
+        "vitrification": 45,
+        "cost": 39.99,
+        "notes": "Water-soluble support; keep bone dry.",
+    },
+    "hips": {
+        "display": "HIPS",
+        "parent_prefix": "Generic HIPS",
+        "nozzle_temp": 240,
+        "nozzle_low": 225,
+        "nozzle_high": 255,
+        "bed_temp": 95,
+        "flow_ratio": 0.95,
+        "mvs": 12,
+        "density": 1.04,
+        "vitrification": 85,
+        "cost": 24.99,
+        "notes": "Dissolvable ABS support (D-Limonene); enclosure recommended.",
+    },
+}
+
+SUNLU_ALIASES: dict[str, str] = {
+    "standard pla": "pla",
+    "basic pla": "pla",
+    "pla plus": "pla+",
+    "pla pro": "pla+",
+    "pla plus 2.0": "pla+ 2.0",
+    "pla 2.0": "pla+ 2.0",
+    "pla2.0": "pla+ 2.0",
+    "pla+2.0": "pla+ 2.0",
+    "meta pla": "pla meta",
+    "pla-meta": "pla meta",
+    "hs pla": "high speed pla",
+    "rapid pla": "high speed pla",
+    "matte pla": "pla matte",
+    "shiny silk pla": "silk pla",
+    "pla silk": "silk pla",
+    "silk pla plus": "silk pla+",
+    "pla silk+": "silk pla+",
+    "dual color silk pla": "silk pla+",
+    "dual-color silk pla": "silk pla+",
+    "tri-color silk pla": "silk pla+",
+    "tri color silk pla": "silk pla+",
+    "rainbow silk pla": "silk pla+",
+    "silk rainbow pla": "silk pla+",
+    "multicolor pla": "rainbow pla",
+    "gradient pla": "rainbow pla",
+    "marble pla": "pla marble",
+    "pla wood": "wood pla",
+    "glow in the dark pla": "glow pla",
+    "luminous pla": "glow pla",
+    "pla glow": "glow pla",
+    "twinkling pla": "sparkle pla",
+    "glitter pla": "sparkle pla",
+    "pla sparkle": "sparkle pla",
+    "pla carbon fiber": "pla-cf",
+    "pla-cf15": "pla-cf",
+    "petg 2.0": "petg",
+    "translucent petg": "petg",
+    "hs petg": "high speed petg",
+    "rapid petg": "high speed petg",
+    "petg hf": "high speed petg",
+    "petg matte": "matte petg",
+    "petg carbon fiber": "petg-cf",
+    "petg-cf10": "petg-cf",
+    "abs 2.0": "abs",
+    "hs abs": "high speed abs",
+    "polycarbonate": "pc",
+    "pc/abs": "pc-abs",
+    "pa": "easy pa",
+    "nylon": "easy pa",
+    "pa6": "easy pa",
+    "pa12": "easy pa",
+    "pa12-cf": "pa-cf",
+    "pa12-cf20": "pa-cf",
+    "pa6-cf": "pa-cf",
+    "nylon cf": "pa-cf",
+    "nylon carbon fiber": "pa-cf",
+    "pa6-gf25": "pa6-gf",
+    "pa-gf": "pa6-gf",
+    "tpu": "tpu 95a",
+    "tpu silk": "silk tpu",
+    "hs tpu": "high speed tpu",
+}
+
+
+def resolve_material_spec(vendor: str, material: str) -> dict[str, object]:
+    key = " ".join(material.strip().lower().split())
+    if vendor.strip().lower() == "sunlu":
+        canonical = SUNLU_ALIASES.get(key, key)
+        if canonical in SUNLU_CATALOG:
+            return SUNLU_CATALOG[canonical]
+    return MATERIAL_DEFAULTS.get(key, MATERIAL_DEFAULTS["pla"])
+
+
+def load_studio_context(bambu_dir: Path) -> tuple[str, str, str]:
+    conf_path = bambu_dir / "BambuStudio.conf"
+    if not conf_path.exists():
+        raise FileNotFoundError(f"BambuStudio.conf not found at {conf_path}")
+    conf = json.loads(conf_path.read_text(encoding="utf-8"))
+    app = conf.get("app", {})
+    presets = conf.get("presets", {})
+    user_id = str(app.get("preset_folder") or "default")
+    version = str(app.get("version") or "02.09.02.65")
+    machine = str(presets.get("machine") or "Bambu Lab X2D 0.4 nozzle")
+    return user_id, version, machine
+
+
+def short_printer_suffix(machine: str) -> str:
+    """Convert 'Bambu Lab X2D 0.4 nozzle' -> 'BBL X2D 0.4 nozzle'."""
+    if machine.startswith("Bambu Lab "):
+        return "BBL " + machine[len("Bambu Lab ") :]
+    return machine
+
+
+def find_parent_preset(
+    bambu_dir: Path, parent_prefix: str, machine: str, explicit_parent: str | None
+) -> tuple[str, str]:
+    """Return (parent_name, setting_id) for the system parent preset."""
+    filament_dir = bambu_dir / "system" / "BBL" / "filament"
+    suffix = short_printer_suffix(machine)
+    model_only = suffix.split(" 0.")[0] if " 0." in suffix else suffix
+
+    candidates: list[str] = []
+    if explicit_parent:
+        candidates.append(explicit_parent)
+    candidates.extend(
+        [
+            f"{parent_prefix} @{suffix}",
+            f"{parent_prefix} @{model_only}",
+            parent_prefix,
+        ]
+    )
+
+    for name in candidates:
+        for path in [filament_dir / f"{name}.json", *filament_dir.rglob(f"{name}.json")]:
+            if path.exists():
+                data = json.loads(path.read_text(encoding="utf-8"))
+                compat = data.get("compatible_printers", [])
+                if not compat or machine in compat:
+                    return str(data.get("name", name)), str(data.get("setting_id", ""))
+
+    raise FileNotFoundError(
+        f"Could not find compatible system parent for '{parent_prefix}' and '{machine}'. "
+        f"Tried: {candidates}"
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Add a Bambu Studio user filament preset.")
+    p.add_argument("--list-sunlu", action="store_true", help="List all supported SUNLU filament types and exit")
+    p.add_argument("--vendor", default="", help="Filament brand, e.g. SUNLU")
+    p.add_argument("--material", default="", help="Material/finish, e.g. 'Silk PLA', 'PLA+ 2.0', 'PLA Meta'")
+    p.add_argument("--color", default="", help="Color name, e.g. Pink or Gold")
+    p.add_argument("--name", default="", help="Optional full preset name override")
+    p.add_argument("--machine", default="", help="Override machine from BambuStudio.conf")
+    p.add_argument("--parent", default="", help="Override system parent preset name")
+    p.add_argument("--nozzle-temp", type=int, default=None)
+    p.add_argument("--nozzle-low", type=int, default=None)
+    p.add_argument("--nozzle-high", type=int, default=None)
+    p.add_argument("--bed-temp", type=int, default=None)
+    p.add_argument("--flow-ratio", type=float, default=None)
+    p.add_argument("--max-volumetric-speed", type=float, default=None)
+    p.add_argument("--density", type=float, default=None)
+    p.add_argument("--vitrification", type=int, default=None)
+    p.add_argument("--cost", type=float, default=None)
+    p.add_argument("--dry-run", action="store_true", help="Print files without writing")
+    return p
+
+
+def print_sunlu_catalog() -> None:
+    print(f"{'SUNLU Type':<18} {'Nozzle':<12} {'Bed':<6} {'MVS':<6} {'Parent Prefix'}")
+    print("-" * 74)
+    for spec in SUNLU_CATALOG.values():
+        temp_str = f"{spec['nozzle_temp']} ({spec['nozzle_low']}-{spec['nozzle_high']})"
+        print(
+            f"{spec['display']:<18} {temp_str:<12} {spec['bed_temp']:<6} "
+            f"{spec['mvs']:<6} {spec['parent_prefix']}"
+        )
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    if args.list_sunlu:
+        print_sunlu_catalog()
+        return 0
+    if not args.vendor or not args.material:
+        print("error: --vendor and --material are required (or pass --list-sunlu)", file=sys.stderr)
+        return 2
+
+    user_id, version, default_machine = load_studio_context(BAMBU_DIR)
+    machine = args.machine or default_machine
+    suffix = short_printer_suffix(machine)
+
+    defaults = resolve_material_spec(args.vendor, args.material)
+
+    parent_name, base_id = find_parent_preset(
+        BAMBU_DIR,
+        str(defaults["parent_prefix"]),
+        machine,
+        args.parent or None,
+    )
+
+    if args.name:
+        preset_name = args.name
+    else:
+        material_label = str(defaults.get("display", args.material.strip()))
+        parts = [args.vendor.strip(), material_label]
+        if args.color.strip():
+            parts.append(args.color.strip())
+        preset_name = f"{' '.join(parts)} @{suffix}"
+
+    nozzle_temp = str(args.nozzle_temp if args.nozzle_temp is not None else defaults["nozzle_temp"])
+    nozzle_low = str(args.nozzle_low if args.nozzle_low is not None else defaults["nozzle_low"])
+    nozzle_high = str(args.nozzle_high if args.nozzle_high is not None else defaults["nozzle_high"])
+    bed_temp = str(args.bed_temp if args.bed_temp is not None else defaults["bed_temp"])
+    flow_ratio = str(args.flow_ratio if args.flow_ratio is not None else defaults["flow_ratio"])
+    mvs = str(args.max_volumetric_speed if args.max_volumetric_speed is not None else defaults["mvs"])
+    density = str(args.density if args.density is not None else defaults["density"])
+    vitrification = str(args.vitrification if args.vitrification is not None else defaults["vitrification"])
+    cost = str(args.cost if args.cost is not None else defaults["cost"])
+
+    preset_json = {
+        "compatible_printers": [machine],
+        "eng_plate_temp": [bed_temp],
+        "eng_plate_temp_initial_layer": [bed_temp],
+        "filament_cost": [cost],
+        "filament_density": [density],
+        "filament_flow_ratio": [flow_ratio],
+        "filament_max_volumetric_speed": [mvs],
+        "filament_settings_id": [preset_name],
+        "filament_vendor": [args.vendor.strip()],
+        "from": "User",
+        "hot_plate_temp": [bed_temp],
+        "hot_plate_temp_initial_layer": [bed_temp],
+        "inherits": parent_name,
+        "is_custom_defined": "0",
+        "name": preset_name,
+        "nozzle_temperature": [nozzle_temp],
+        "nozzle_temperature_initial_layer": [nozzle_temp],
+        "nozzle_temperature_range_high": [nozzle_high],
+        "nozzle_temperature_range_low": [nozzle_low],
+        "temperature_vitrification": [vitrification],
+        "textured_plate_temp": [bed_temp],
+        "textured_plate_temp_initial_layer": [bed_temp],
+        "version": version,
+    }
+
+    info_text = (
+        f"sync_info = create\n"
+        f"user_id = {user_id}\n"
+        f"setting_id =\n"
+        f"base_id = {base_id}\n"
+        f"updated_time = {int(time.time())}\n"
+    )
+
+    out_dir = BAMBU_DIR / "user" / user_id / "filament"
+    json_path = out_dir / f"{preset_name}.json"
+    info_path = out_dir / f"{preset_name}.info"
+
+    if args.dry_run:
+        print(f"=== {json_path} ===")
+        print(json.dumps(preset_json, indent=4))
+        print(f"\n=== {info_path} ===")
+        print(info_text, end="")
+        if defaults.get("notes"):
+            print(f"\nNote: {defaults['notes']}")
+        return 0
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path.write_text(json.dumps(preset_json, indent=4) + "\n", encoding="utf-8")
+    info_path.write_text(info_text, encoding="utf-8")
+
+    print(f"Created preset: {preset_name}")
+    print(f"  Parent: {parent_name} (base_id={base_id})")
+    print(f"  JSON:   {json_path}")
+    print(f"  Info:   {info_path}")
+    if defaults.get("notes"):
+        print(f"  Note:   {defaults['notes']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
