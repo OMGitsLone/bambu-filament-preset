@@ -5,7 +5,7 @@ Reads the active user ID, Bambu Studio version, and configured printer from
 BambuStudio.conf without modifying it, resolves the matching system parent
 preset and base_id, and writes both the preset JSON and cloud-sync .info file.
 
-Includes catalogs for 15 popular filament brands plus generic defaults.
+Includes catalogs for 16 popular filament brands plus generic defaults.
 """
 
 from __future__ import annotations
