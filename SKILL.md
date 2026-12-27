@@ -78,7 +78,7 @@ Check `<bambu_dir>/system/BBL/filament/` (or search `<bambu_dir>/system/BBL.json
 Start from the parent preset and override only what differs. Use **1-element string arrays** (`["220"]`) for all filament setting overrides in user presets, even if the system parent uses multi-element arrays.
 
 - **For SUNLU & JAYO filaments:** read [references/sunlu-catalog.md](./references/sunlu-catalog.md) (33 SUNLU lines grounded in Bambu Studio's `SUNLU/* @base.json` profiles + SUNLU official specs; JAYO mirrors SUNLU).
-- **For Tier 1 & Tier 2 brands:** read [references/brands-catalog.md](./references/brands-catalog.md) covering **eSUN, Elegoo, Polymaker (Panchroma & Fiberon), Overture, Hatchbox, JAYO, Inland, Creality, Anycubic, Eryone, Amolen, Cookiecad, Kingroon, and IIID Max** (15 built-in brands total).
+- **For Tier 1 & Tier 2 brands:** read [references/brands-catalog.md](./references/brands-catalog.md) covering **eSUN, Elegoo, Polymaker (Panchroma & Fiberon), Overture, Hatchbox, JAYO, Inland, Creality, Anycubic, Eryone, Amolen, Cookiecad, Kingroon, IIID Max, and YOOPAI** (16 built-in brands total).
 - **For color hex swatches:** read [references/sunlu-colors.md](./references/sunlu-colors.md) (120+ SUNLU & brand signature hex codes in `add_filament.py`). Include `"default_filament_colour": ["#RRGGBB"]` in the preset JSON so Bambu Studio automatically sets the swatch color (omit it if the user prefers the preset to inherit whatever AMS slot color is active).
 - **For other brands**, use the general defaults below (or override with spool/manufacturer specs):
 
@@ -94,7 +94,7 @@ Start from the parent preset and override only what differs. Use **1-element str
 
 ### 4. Write the `.json` and `.info` files
 
-You can either run the bundled helper script [add_filament.py](./scripts/add_filament.py) from this skill's directory (which automatically looks up all 15 built-in brands, material aliases, and color swatches; pass `--list-brands`, `--list-materials <brand>`, or `--list-colors` to inspect):
+You can either run the bundled helper script [add_filament.py](./scripts/add_filament.py) from this skill's directory (which automatically looks up all 16 built-in brands, material aliases, and color swatches; pass `--list-brands`, `--list-materials <brand>`, or `--list-colors` to inspect):
 
 ```bash
 python3 <skill-dir>/scripts/add_filament.py \

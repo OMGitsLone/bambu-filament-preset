@@ -1,6 +1,6 @@
 # Tier 1 & Tier 2 Filament Brands Catalog (Bambu Studio Reference)
 
-Tuned preset baselines for 14 popular third-party filament brands (in addition to [sunlu-catalog.md](./sunlu-catalog.md), making 15 brands total). Values for `eSUN PLA+`, `Overture PLA`, `Overture Matte PLA`, `PolyLite PLA`, and `PolyTerra PLA` match Bambu Studio's built-in system `@base.json` profiles where available; remaining lines use manufacturer specifications tuned for Bambu Lab printers.
+Tuned preset baselines for 15 popular third-party filament brands (in addition to [sunlu-catalog.md](./sunlu-catalog.md), making 16 brands total). Values for `eSUN PLA+`, `Overture PLA`, `Overture Matte PLA`, `PolyLite PLA`, and `PolyTerra PLA` match Bambu Studio's built-in system `@base.json` profiles where available; remaining lines use manufacturer specifications tuned for Bambu Lab printers.
 
 ---
 
@@ -191,3 +191,12 @@ SUNLU's sister brand — shares SUNLU's chemistry and print characteristics acro
 | **PETG** | Standard PETG | `Generic PETG` | 245 | 230–255 | 75 | 0.95 | 12 | 1.27 | 70 | Dry before printing. |
 | **ABS** | Standard ABS | `Generic ABS` | 255 | 240–270 | 95 | 0.95 | 15 | 1.05 | 90 | Enclosure + ventilation required. |
 | **ASA** | Standard ASA | `Generic ASA` | 260 | 240–270 | 95 | 0.95 | 15 | 1.07 | 90 | Enclosure required. |
+
+
+### 15. YOOPAI
+| Material | Aliases | System Parent Prefix | Nozzle (°C) | Range (°C) | Bed (°C) | Flow | MVS (mm³/s) | Density | Vitrif. | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **PLA+** | PLA Plus, Ingeo PLA+ | `Generic PLA` | 220 | 190–230 | 55 | 0.98 | 16 | 1.24 | 55 | Manufacturer bed range 35–65 °C. |
+| **Matte PLA+** | Matte PLA, PLA+ Matte, PLA Matte | `Generic PLA` | 215 | 190–230 | 55 | 0.98 | 14 | 1.30 | 55 | Manufacturer bed range 35–60 °C; dry at 50 °C for 8 h. |
+
+Sources: [YOOPAI Ingeo PLA+](https://www.yoopai.com/products/ingeo-pla-plus-filament-1-75mm-us-sourced-pla-1kg-2-2lbs?_pos=5&_sid=1217d114d&_ss=r) and [YOOPAI PLA+ Matte](https://www.yoopai.com/products/yoopai-pla-matte-filament-1-75mm-made-with-usa-material-soft-matte-finish-reduced-layer-lines-1kg-2-2lbs?_pos=8&_sid=a6c14f818&_ss=r). Use the material-specific description (the matte page has unrelated PETG highlights). The advertised linear speed is not a measured volumetric limit. No vendor-specific flow ratio, MVS, density, or vitrification measurements were available; these are the project's generic PLA+/Matte PLA defaults, and should be calibrated for the spool and printer. Cost defaults ($20.99/kg and $15.99/kg) reflect the manufacturer's product pages at the time of writing; override with actual cost.

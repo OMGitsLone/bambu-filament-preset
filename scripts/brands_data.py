@@ -54,6 +54,7 @@ BRAND_DISPLAY_NAMES: dict[str, str] = {
     "cookiecad": "Cookiecad",
     "kingroon": "Kingroon",
     "iiid max": "IIID Max",
+    "yoopai": "YOOPAI",
 }
 
 BRAND_ALIASES: dict[str, str] = {
@@ -74,6 +75,8 @@ BRAND_ALIASES: dict[str, str] = {
     "overture 3d": "overture",
     "overture3d": "overture",
     "creality 3d": "creality",
+    "yoopai 3d": "yoopai",
+    "yoo pai": "yoopai",
 }
 
 TIER12_CATALOGS: dict[str, dict[str, dict[str, object]]] = {
@@ -229,6 +232,12 @@ TIER12_CATALOGS: dict[str, dict[str, dict[str, object]]] = {
         "petg": _spec("PETG", "Generic PETG", 245, 230, 255, 75, 0.95, 12, 1.27, 70, 16.99, "Dry before printing."),
         "abs": _spec("ABS", "Generic ABS", 255, 240, 270, 95, 0.95, 15, 1.05, 90, 16.99, "Enclosure and ventilation required."),
         "asa": _spec("ASA", "Generic ASA", 260, 240, 270, 95, 0.95, 15, 1.07, 90, 19.99, "Enclosure required."),
+    },
+    "yoopai": {
+        # Supplier ranges; other values are conservative generic PLA defaults,
+        # not measured YOOPAI flow/density/thermal characteristics.
+        "pla+": _spec("PLA+", "Generic PLA", 220, 190, 230, 55, 0.98, 16, 1.24, 55, 20.99, "Starting point; calibrate flow and max volumetric speed."),
+        "matte pla+": _spec("Matte PLA+", "Generic PLA", 215, 190, 230, 55, 0.98, 14, 1.30, 55, 15.99, "Dry at 50 C for 8 h; calibrate flow and max volumetric speed."),
     },
 }
 
@@ -418,6 +427,16 @@ TIER12_MATERIAL_ALIASES: dict[str, dict[str, str]] = {
         "pla plus": "pla+",
         "high speed pla": "rapid pla+",
         "high speed pla+": "rapid pla+",
+    },
+    "yoopai": {
+        "pla plus": "pla+",
+        "ingeo pla+": "pla+",
+        "ingeo pla plus": "pla+",
+        "matte pla": "matte pla+",
+        "pla matte": "matte pla+",
+        "pla+ matte": "matte pla+",
+        "matte pla plus": "matte pla+",
+        "pla plus matte": "matte pla+",
     },
 }
 

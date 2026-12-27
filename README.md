@@ -4,13 +4,13 @@ An Agent Skill for creating and installing custom user filament presets directly
 
 Works across **Claude**, **ChatGPT / OpenAI Codex**, and **Gemini / Antigravity**.
 
-Includes tuned catalogs for **15 popular filament brands** (**SUNLU**, **eSUN**, **Elegoo**, **Polymaker / Panchroma / Fiberon**, **Overture**, **Hatchbox**, **JAYO**, **Inland**, **Creality**, **Anycubic**, **Eryone**, **Amolen**, **Cookiecad**, **Kingroon**, and **IIID Max**) grounded in Bambu Studio's built-in `@base.json` profiles plus manufacturer specs, along with **120+ color hex swatches** and generic fallbacks for any other brand.
+Includes tuned catalogs for **16 popular filament brands** (**SUNLU**, **eSUN**, **Elegoo**, **Polymaker / Panchroma / Fiberon**, **Overture**, **Hatchbox**, **JAYO**, **Inland**, **Creality**, **Anycubic**, **Eryone**, **Amolen**, **Cookiecad**, **Kingroon**, **IIID Max**, and **YOOPAI**) grounded in Bambu Studio's built-in `@base.json` profiles plus manufacturer specs, along with **120+ color hex swatches** and generic fallbacks for any other brand.
 
 ## What's included
 
 - [`SKILL.md`](./SKILL.md) — Agent instructions, workflow, material defaults, safety rules, and verification steps.
 - [`references/sunlu-catalog.md`](./references/sunlu-catalog.md) — Full SUNLU filament reference catalog (33 lines across PLA, PLA+, PLA+ 2.0, PLA Meta, High Speed PLA, Matte, Silk, Silk+, Rainbow, Marble, Wood, Glow, Sparkle, PLA-CF, PETG, High Speed/Matte PETG, PETG-CF, ABS/Easy ABS/High Speed ABS, ASA, PC/PC-ABS, Easy PA/PA-CF/PA6-GF, TPU 95A/90A/Silk/High Speed, PVA, HIPS).
-- [`references/brands-catalog.md`](./references/brands-catalog.md) — Complete Tier 1 & Tier 2 brand catalogs for **eSUN, Elegoo, Polymaker (Panchroma & Fiberon), Overture, Hatchbox, JAYO, Inland, Creality, Anycubic, Eryone, Amolen, Cookiecad, Kingroon, and IIID Max**.
+- [`references/brands-catalog.md`](./references/brands-catalog.md) — Complete Tier 1 & Tier 2 brand catalogs for **eSUN, Elegoo, Polymaker (Panchroma & Fiberon), Overture, Hatchbox, JAYO, Inland, Creality, Anycubic, Eryone, Amolen, Cookiecad, Kingroon, IIID Max, and YOOPAI**.
 - [`references/sunlu-colors.md`](./references/sunlu-colors.md) — SUNLU & brand signature color swatches and `#RRGGBB` hex codes (120+ total in `add_filament.py`), automatically written into `"default_filament_colour"` in Bambu Studio presets.
 - [`scripts/add_filament.py`](./scripts/add_filament.py) & [`scripts/brands_data.py`](./scripts/brands_data.py) — Zero-dependency Python 3 CLI helper that reads your active printer, user ID, and Bambu Studio version from `BambuStudio.conf`, resolves the matching system parent preset, `base_id`, brand/material profile, and color hex swatch, and writes both `.json` and `.info` files.
 - [`install.sh`](./install.sh) & [`install.ps1`](./install.ps1) — One-command installers for macOS, Linux, and Windows (Claude Code, OpenAI Codex, Gemini CLI, Google Antigravity, and Claude Desktop/web ZIP bundles).
